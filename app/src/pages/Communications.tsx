@@ -170,7 +170,10 @@ const SAMPLE = {
 /** Dans un mail collectif, {prenom} devient « toute l’équipe ». */
 const COLLECTIVE_PRENOM = 'toute l’équipe'
 /** Au-delà, certaines messageries tronquent un mailto : on propose de copier le texte. */
-const LONG_BODY = 1800
+/** Longueur maximale du lien mailto que Outlook accepte sans tronquer le corps (encodé). */
+const MAX_MAILTO = 1900
+/** Emplacement laissé dans le corps du lien quand le tableau est trop long pour y tenir. */
+const PASTE_HINT = '[Coller ici le tableau : bouton « Copier le tableau (Outlook) » de Communications]'
 
 function MailsTab() {
   const { profile } = useAuth()
@@ -203,8 +206,14 @@ function MailsTab() {
   }, [])
 
   // Un seul modèle actif à la fois : celui du mode choisi (individuel ou pour tous).
-  const template = templates.find((t) => t.id === (mode === 'tous' ? collectiveId : templateId))
-  const pickerTemplates = templates.filter((t) => (mode === 'tous' ? t.kind === 'COLLECTIF' : t.kind !== 'COLLECTIF'))
+  const individualTpl = templates.find((t) => t.id === templateId) ?? templates.find((t) => t.kind !== 'COLLECTIF') ?? null
+  // Mail pour tous : son propre modèle s'il existe, sinon le modèle individuel (avec un avertissement).
+  const collectiveOwn = templates.find((t) => t.id === collectiveId) ?? templates.find((t) => t.kind === 'COLLECTIF') ?? null
+  const collectiveTpl = collectiveOwn ?? individualTpl
+  const template = mode === 'tous' ? collectiveTpl : individualTpl
+  const pickerTemplates = mode === 'tous'
+    ? (templates.some((t) => t.kind === 'COLLECTIF') ? templates.filter((t) => t.kind === 'COLLECTIF') : templates.filter((t) => t.kind !== 'COLLECTIF'))
+    : templates.filter((t) => t.kind !== 'COLLECTIF')
   const redacteur = profile?.full_name || profile?.email || ''
   const nouvellesOf = (code: string) => last?.newByOperator?.[code]?.nouvelles ?? 0
   const sansPlanOf = (code: string): number | null => last?.newByOperator?.[code]?.sans_plan ?? null
@@ -237,9 +246,15 @@ function MailsTab() {
   })
 
   const emails = recipients.filter((r) => r.email).map((r) => r.email as string)
-  const collective = template
-    ? { subject: fillMailTemplate(template.subject, collectiveVars()), body: fillMailTemplate(template.body, collectiveVars()) }
+  const collective = collectiveTpl
+    ? { subject: fillMailTemplate(collectiveTpl.subject, collectiveVars()), body: fillMailTemplate(collectiveTpl.body, collectiveVars()) }
     : null
+  // Le lien mailto ne peut pas porter un tableau trop long : on laisse alors un emplacement à coller.
+  const mailtoFull = collective ? mailtoUrl(emails.join(','), collective.subject, collective.body) : ''
+  const linkTooLong = mailtoFull.length > MAX_MAILTO
+  const linkBody = collective && linkTooLong
+    ? fillMailTemplate(collectiveTpl?.body ?? '', { ...collectiveVars(), recap: PASTE_HINT })
+    : collective?.body ?? ''
 
   const toggle = (code: string) => setSelected((prev) => {
     const next = new Set(prev)
@@ -317,10 +332,13 @@ function MailsTab() {
                 <div className="rounded-2xl bg-muted/50 p-3 text-sm">
                   <p className="font-medium">{collective.subject}</p>
                   <pre className="mt-2 overflow-x-auto whitespace-pre font-mono text-xs text-muted-foreground">{collective.body}</pre>
+                  {!templates.some((t) => t.kind === 'COLLECTIF') && (
+                    <p className="mt-2 text-xs text-amber-700">Aucun modèle « Mail pour toute l’équipe » en base : le modèle individuel est utilisé. Exécutez la migration 20261110100000 pour le modèle dédié.</p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {emails.length > 0 ? (
-                    <a href={mailtoUrl(emails.join(','), collective.subject, collective.body)}
+                    <a href={mailtoUrl(emails.join(','), collective.subject, linkBody)}
                       onClick={() => setOpened(new Set(recipients.map((r) => r.code)))}
                       className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90">
                       Ouvrir le mail pour tous
@@ -329,8 +347,8 @@ function MailsTab() {
                   <Button variant="ghost" onClick={() => void copyCollective()}>{copied ? 'Texte copié' : 'Copier le texte'}</Button>
                   <Button variant="ghost" onClick={() => void copyTable()}>{tableCopied ? 'Tableau copié' : 'Copier le tableau (Outlook)'}</Button>
                 </div>
-                {collective.body.length > LONG_BODY && (
-                  <Notice tone="warn">Le texte est long : certaines messageries tronquent le mail ouvert. Utilisez « Copier le texte » si besoin.</Notice>
+                {linkTooLong && (
+                  <Notice tone="warn">Le tableau est trop long pour le lien d’ouverture (limite d’Outlook). Le mail s’ouvre avec un emplacement à compléter : cliquez sur « Copier le tableau (Outlook) » puis collez-le à cet endroit.</Notice>
                 )}
               </>
             ) : <Notice tone="info">Choisissez un modèle.</Notice>}

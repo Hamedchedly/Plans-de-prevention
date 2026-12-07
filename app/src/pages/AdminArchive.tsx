@@ -7,6 +7,7 @@ import { restoreOrders } from '../lib/corbeille'
 import { Badge, Button, Card, Notice, PageHeader, errMsg, fieldClass } from '../components/ui'
 import { MultiSelect } from '../components/MultiSelect'
 import ArchivePeriodCard from '../components/ArchivePeriodCard'
+import ArchiveTermineesCard from '../components/ArchiveTermineesCard'
 import CorbeillePanel from '../components/CorbeillePanel'
 
 type Action = 'archive' | 'unarchive' | 'trash' | 'restore'
@@ -214,6 +215,7 @@ export function ArchivePurgeSection() {
 
       <CorbeillePanel />
 
+      <ArchiveTermineesCard />
       <ArchivePeriodCard />
     </div>
   )

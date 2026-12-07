@@ -20,7 +20,7 @@ export const addressOf = (o: Pick<OrderRow, 'address' | 'address_manual'>): stri
 
 export type ScopeStatus = 'IN_SCOPE' | 'OUT_OF_SCOPE'
 export type PlanStatus = 'NON_QUALIFIEE' | 'A_ENVOYER' | 'EN_ATTENTE_RETOUR' | 'SIGNEE' | 'ARCHIVEE' | 'ENVOYE_MANUELLEMENT'
-export type ArchiveReason = 'MANUEL' | 'OBSOLETE' | 'ENVOI_SANS_RETOUR' | 'SIGNEE_6_MOIS'
+export type ArchiveReason = 'MANUEL' | 'OBSOLETE' | 'ENVOI_SANS_RETOUR' | 'SIGNEE_6_MOIS' | 'CLASSEE_SANS_PLAN'
 export type ScopeRequestStatus = 'AUCUNE' | 'EN_ATTENTE' | 'APPROUVEE' | 'REFUSEE'
 export type QualificationStatus = 'AUTO' | 'A_QUALIFIER' | 'QUALIFIED'
 

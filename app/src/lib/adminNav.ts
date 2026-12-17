@@ -1,6 +1,6 @@
 /** Pages de l'administration, regroupées sur deux niveaux (groupe > page). Source unique pour la barre latérale et la page. */
 export type AdminPageKey =
-  | 'import' | 'donnees' | 'archivage' | 'perimetre' | 'referentiels' | 'entreprises'
+  | 'import' | 'donnees' | 'archivage' | 'corbeille' | 'perimetre' | 'marches' | 'mots-cles' | 'referentiels' | 'entreprises'
   | 'alertes' | 'controles' | 'validations' | 'tracabilite' | 'communications'
   | 'modeles' | 'fichiers' | 'utilisateurs'
 
@@ -13,9 +13,22 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     pages: [
       { key: 'import', label: 'Import Excel', superOnly: false },
       { key: 'donnees', label: 'Base de données', superOnly: true },
-      { key: 'archivage', label: 'Archivage et purge', superOnly: false },
-      { key: 'perimetre', label: 'Périmètre', superOnly: true },
       { key: 'referentiels', label: 'Référentiels', superOnly: true },
+    ],
+  },
+  {
+    label: 'Règles',
+    pages: [
+      { key: 'perimetre', label: 'Périmètre NAAC', superOnly: true },
+      { key: 'marches', label: 'Entreprises sous marché', superOnly: true },
+      { key: 'mots-cles', label: 'Mots-clés exclus', superOnly: true },
+    ],
+  },
+  {
+    label: 'Archivage',
+    pages: [
+      { key: 'archivage', label: 'Archivage et purge', superOnly: false },
+      { key: 'corbeille', label: 'Corbeille', superOnly: false },
     ],
   },
   {

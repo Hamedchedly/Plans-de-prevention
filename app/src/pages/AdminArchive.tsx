@@ -9,7 +9,6 @@ import { Badge, Button, Card, Notice, PageHeader, errMsg, fieldClass } from '../
 import { MultiSelect } from '../components/MultiSelect'
 import ArchivePeriodCard from '../components/ArchivePeriodCard'
 import ArchiveTermineesCard from '../components/ArchiveTermineesCard'
-import CorbeillePanel from '../components/CorbeillePanel'
 
 type Action = 'archive' | 'unarchive' | 'trash' | 'restore'
 const STATES: { key: OrderState; label: string }[] = [
@@ -262,12 +261,11 @@ export function ArchivePurgeSection() {
             </div>
           ) : null}
           <p className="text-xs text-muted-foreground">
-            La purge se fait depuis la corbeille ci-dessous : une commande doit d’abord y être mise, puis purgée après sauvegarde.
+            La purge se fait depuis la page Corbeille (groupe Archivage) : une commande doit d’abord y être mise, puis purgée après sauvegarde.
           </p>
         </Card>
       )}
 
-      <CorbeillePanel />
 
       <ArchiveTermineesCard />
       <ArchivePeriodCard />

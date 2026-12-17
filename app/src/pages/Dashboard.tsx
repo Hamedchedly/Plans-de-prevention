@@ -1025,7 +1025,7 @@ export default function Dashboard({ onOpen, view, setView }: {
                         <div className="flex flex-wrap gap-1">
                           {isTrashView && <Badge tone="warn">Corbeille</Badge>}
                           {o.scope_status === 'IN_SCOPE' && <Badge tone={o.plan_status === 'A_ENVOYER' ? 'ok' : 'default'}>{STATUS_LABEL[o.plan_status]}</Badge>}
-                          {o.scope_status === 'OUT_OF_SCOPE' && <Badge tone="warn">{o.scope_override ? 'Exclue manuellement' : 'Règle de périmètre'}</Badge>}
+                          {o.scope_status === 'OUT_OF_SCOPE' && <Badge tone="warn">{o.scope_override ? 'Exclue manuellement' : o.exclusion_rule_id ? 'Règle d’exclusion' : 'Règle de périmètre'}</Badge>}
                           {o.scope_override && <Badge tone="warn">Forcé</Badge>}
                           {o.scope_request_status === 'EN_ATTENTE' && <Badge tone="warn">Exclusion en attente</Badge>}
                           {o.naac_code && <Badge>{o.naac_code}</Badge>}

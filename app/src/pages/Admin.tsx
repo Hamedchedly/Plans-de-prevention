@@ -19,6 +19,8 @@ import { ControlsSection } from './AdminControls'
 import LotTermsCard from '../components/LotTermsCard'
 import { CommunicationsSection } from './Communications'
 import { ArchivePurgeSection } from './AdminArchive'
+import { ExclusionRulesSection } from './AdminExclusions'
+import CorbeillePanel from '../components/CorbeillePanel'
 
 /** Une page d'administration, choisie par l'adresse (/administration/:section). */
 export default function Admin({ section }: { section: string }) {
@@ -44,6 +46,9 @@ export default function Admin({ section }: { section: string }) {
       {allowed && section === 'modeles' && <TemplatesSection />}
       {allowed && section === 'communications' && <CommunicationsSection />}
       {allowed && section === 'archivage' && <ArchivePurgeSection />}
+      {allowed && section === 'corbeille' && <CorbeillePanel />}
+      {allowed && section === 'marches' && <ExclusionRulesSection kind="ENTREPRISE" />}
+      {allowed && section === 'mots-cles' && <ExclusionRulesSection kind="MOT_CLE" />}
       {allowed && section === 'utilisateurs' && <>
         <CreatorsSection />
         {isSuper && <UsersSection />}

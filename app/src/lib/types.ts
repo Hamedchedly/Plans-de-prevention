@@ -40,6 +40,8 @@ export interface OrderRow {
   naac_code: string | null
   scope_status: ScopeStatus
   scope_override: boolean
+  /** Règle d'exclusion (entreprise sous marché, mot-clé) qui maintient la commande hors périmètre. */
+  exclusion_rule_id?: number | null
   qualification_status: QualificationStatus
   nature_id: number | null
   plan_status: PlanStatus

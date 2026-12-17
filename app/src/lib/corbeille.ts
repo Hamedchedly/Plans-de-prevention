@@ -6,7 +6,7 @@ export interface TrashCandidate { isis_code: string; name: string | null; orders
 
 /** Commandes en corbeille (purgées ou non). */
 export async function fetchTrashedOrders(): Promise<MatchedOrder[]> {
-  const res = await fetchMatchingOrders({ sectors: [], operators: [], from: '', to: '', state: 'corbeille' })
+  const res = await fetchMatchingOrders({ sectors: [], operators: [], from: '', to: '', state: 'corbeille', plans: [] })
   return res.rows
 }
 

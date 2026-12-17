@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import { fetchOperatorCodes } from '../lib/operators'
 import { MAX_MATCHES, fetchMatchingOrders, fetchSectorCodes, type MatchedOrder, type OrderFilter, type OrderState } from '../lib/ordersBulk'
 import { restoreOrders } from '../lib/corbeille'
+import type { ArchiveReason, PlanStatus } from '../lib/types'
 import { Badge, Button, Card, Notice, PageHeader, errMsg, fieldClass } from '../components/ui'
 import { MultiSelect } from '../components/MultiSelect'
 import ArchivePeriodCard from '../components/ArchivePeriodCard'
@@ -17,6 +18,22 @@ const STATES: { key: OrderState; label: string }[] = [
   { key: 'corbeille', label: 'En corbeille' },
   { key: 'toutes', label: 'Toutes' },
 ]
+const PLANS: { key: PlanStatus; label: string }[] = [
+  { key: 'NON_QUALIFIEE', label: 'Sans plan' },
+  { key: 'A_ENVOYER', label: 'À envoyer' },
+  { key: 'ENVOYE_MANUELLEMENT', label: 'Envoyée manuellement' },
+  { key: 'EN_ATTENTE_RETOUR', label: 'En attente de retour' },
+  { key: 'SIGNEE', label: 'Signée' },
+  { key: 'ARCHIVEE', label: 'Archivée (plan)' },
+]
+const PLAN_LABEL = Object.fromEntries(PLANS.map((p) => [p.key, p.label])) as Record<PlanStatus, string>
+const REASON_LABEL: Record<ArchiveReason, string> = {
+  MANUEL: 'archivage manuel',
+  OBSOLETE: 'obsolète',
+  ENVOI_SANS_RETOUR: 'envoi sans retour',
+  SIGNEE_6_MOIS: 'signée depuis 6 mois',
+  CLASSEE_SANS_PLAN: 'classée sans plan',
+}
 const ACTION_LABEL: Record<Action, string> = {
   archive: 'Archiver',
   unarchive: 'Rétablir (sortir des archives)',
@@ -31,7 +48,7 @@ export function ArchivePurgeSection() {
   const canManage = profile?.role === 'SUPER_ADMIN' || profile?.role === 'RESPONSABLE'
   const [sectorOptions, setSectorOptions] = useState<string[]>([])
   const [operatorOptions, setOperatorOptions] = useState<string[]>([])
-  const [filter, setFilter] = useState<OrderFilter>({ sectors: [], operators: [], from: '', to: '', state: 'actives' })
+  const [filter, setFilter] = useState<OrderFilter>({ sectors: [], operators: [], from: '', to: '', state: 'actives', plans: [] })
   const [rows, setRows] = useState<MatchedOrder[] | null>(null)
   const [truncated, setTruncated] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -150,6 +167,25 @@ export function ArchivePurgeSection() {
           </div>
           <Button onClick={() => void search()} disabled={busy}>{busy ? 'Recherche…' : 'Rechercher'}</Button>
         </div>
+        <div className="space-y-2">
+          <span className="text-xs text-muted-foreground">Statut de plan (aucun coché = tous)</span>
+          <div className="flex flex-wrap gap-2">
+            {PLANS.map((p) => {
+              const on = filter.plans.includes(p.key)
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setFilter({ ...filter, plans: on ? filter.plans.filter((x) => x !== p.key) : [...filter.plans, p.key] })}
+                  className={`rounded-full px-3 py-1 text-xs ring-1 ring-border transition-colors ${on ? 'bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'}`}
+                >
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
         {rows && (
           <>
@@ -160,6 +196,19 @@ export function ArchivePurgeSection() {
                 {selected.size === rows.length && rows.length > 0 ? 'Tout désélectionner' : `Tout sélectionner (${rows.length})`}
               </Button>
             </div>
+            <div className="space-y-2">
+              <span className="text-xs text-muted-foreground">Sélectionner seulement les commandes :</span>
+              <div className="flex flex-wrap gap-2">
+                {PLANS.map((p) => {
+                  const n = rows.filter((r) => r.plan_status === p.key).length
+                  return (
+                    <Button key={p.key} variant="ghost" size="sm" onClick={() => setSelected(new Set(rows.filter((r) => r.plan_status === p.key).map((r) => r.order_number)))} disabled={n === 0}>
+                      {p.label} ({n})
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
             <div className="overflow-x-auto rounded-2xl border border-border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -169,6 +218,7 @@ export function ArchivePurgeSection() {
                     <th className="px-3 py-2 font-medium">Date</th>
                     <th className="px-3 py-2 font-medium">Chargé</th>
                     <th className="px-3 py-2 font-medium">Secteur</th>
+                    <th className="px-3 py-2 font-medium">Plan</th>
                     <th className="px-3 py-2 font-medium">État</th>
                   </tr>
                 </thead>
@@ -182,6 +232,10 @@ export function ArchivePurgeSection() {
                       <td className="px-3 py-2">{r.order_date}</td>
                       <td className="px-3 py-2">{r.operator_code ?? '—'}</td>
                       <td className="px-3 py-2">{r.sector_code ?? '—'}</td>
+                      <td className="px-3 py-2 text-xs">
+                        {PLAN_LABEL[r.plan_status]}
+                        {r.plan_status === 'ARCHIVEE' && r.archive_reason && <span className="text-muted-foreground"> · {REASON_LABEL[r.archive_reason]}</span>}
+                      </td>
                       <td className="px-3 py-2">
                         {r.trashed_at ? <Badge tone="off">Corbeille</Badge> : r.kpi_excluded ? <Badge tone="info">Archivée</Badge> : <Badge tone="ok">Active</Badge>}
                       </td>

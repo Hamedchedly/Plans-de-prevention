@@ -239,9 +239,9 @@ export default function Dashboard({ onOpen, view, setView }: {
   /** Filtres multiples. Responsable : aucune commande chargée tant qu'aucun secteur ni chargé n'est coché. */
   const [sectorSel, setSectorSel] = useState<string[]>([])
   const [operatorSel, setOperatorSel] = useState<string[]>([])
-  /** Chargé : par défaut seulement ses commandes ; la case « secteur » élargit à toutes celles de son secteur. */
-  const [sectorWide, setSectorWide] = useState(false)
-  const ownOnly = profile?.role === 'CHARGE_OPERATIONS' && !sectorWide
+  /** Chargé : par défaut seulement ses commandes (case cochée) ; la décocher affiche toutes celles de son secteur. */
+  const [mineOnly, setMineOnly] = useState(true)
+  const ownOnly = profile?.role === 'CHARGE_OPERATIONS' && mineOnly
   /** Assistant : lecture et envoi seulement, aucune création ni modification de fiche. */
   const readOnlyPlans = profile?.role === 'ASSISTANT'
   /** Super Admin : commandes des utilisateurs hors service masquées, sauf case dédiée. */
@@ -837,8 +837,8 @@ export default function Dashboard({ onOpen, view, setView }: {
         )}
         {profile?.role === 'CHARGE_OPERATIONS' && (
           <label className="flex items-center gap-2 self-center text-sm">
-            <input type="checkbox" checked={sectorWide} onChange={(e) => setSectorWide(e.target.checked)} />
-            Toutes les commandes de mon secteur
+            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
+            Mes commandes uniquement
           </label>
         )}
         {profile?.role === 'SUPER_ADMIN' && outOps.size > 0 && (

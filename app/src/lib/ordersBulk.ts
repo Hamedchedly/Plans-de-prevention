@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import type { ArchiveReason, PlanStatus } from './types'
 
 export interface MatchedOrder {
   order_number: string
@@ -8,10 +9,13 @@ export interface MatchedOrder {
   trashed_at: string | null
   purged_at: string | null
   kpi_excluded: boolean
+  plan_status: PlanStatus
+  archive_reason: ArchiveReason | null
 }
 
 export type OrderState = 'toutes' | 'actives' | 'corbeille' | 'archivees'
-export interface OrderFilter { sectors: string[]; operators: string[]; from: string; to: string; state: OrderState }
+/** plans : statuts de plan retenus (vide = tous). */
+export interface OrderFilter { sectors: string[]; operators: string[]; from: string; to: string; state: OrderState; plans: PlanStatus[] }
 
 const PAGE = 1000
 /** Plafond de sécurité pour une sélection (au-delà, l'utilisateur doit affiner ses filtres). */
@@ -21,9 +25,10 @@ export const MAX_MATCHES = 5000
 export async function fetchMatchingOrders(f: OrderFilter): Promise<{ rows: MatchedOrder[]; truncated: boolean }> {
   const out: MatchedOrder[] = []
   for (let from = 0; from < MAX_MATCHES; from += PAGE) {
-    let q = supabase.from('orders').select('order_number,order_date,operator_code,sector_code,trashed_at,purged_at,kpi_excluded')
+    let q = supabase.from('orders').select('order_number,order_date,operator_code,sector_code,trashed_at,purged_at,kpi_excluded,plan_status,archive_reason')
     if (f.sectors.length) q = q.in('sector_code', f.sectors)
     if (f.operators.length) q = q.in('operator_code', f.operators)
+    if (f.plans.length) q = q.in('plan_status', f.plans)
     if (f.from) q = q.gte('order_date', f.from)
     if (f.to) q = q.lte('order_date', f.to)
     if (f.state === 'actives') q = q.is('trashed_at', null).eq('kpi_excluded', false)

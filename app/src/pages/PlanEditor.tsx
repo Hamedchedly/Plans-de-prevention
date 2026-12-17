@@ -117,8 +117,9 @@ export default function PlanEditor({ order, onBack }: { order: OrderRow; onBack:
         let natures: NatureRef[] = hasNature
           ? r.natures.filter((n) => n.id === order.nature_id || n.proposalId === order.nature_proposal_id)
           : []
-        // aucune nature retenue : présélection de la nature la plus proche du libellé source
-        if (!hasNature) {
+        // aucune nature retenue et plan jamais enregistré : présélection de la nature la plus proche du libellé source.
+        // Une fois le plan enregistré (statut passé hors NON_QUALIFIEE), une nature retirée reste retirée.
+        if (!hasNature && order.plan_status === 'NON_QUALIFIEE') {
           const auto = autoNature(order, r)
           if (auto) natures = [auto]
         }

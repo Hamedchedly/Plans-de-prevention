@@ -22,6 +22,7 @@ import CompanyMailDialog, { type CompanyMailItem } from '../components/CompanyMa
 import { PipelineBar, type PipelineCounts } from '../components/PipelineBar'
 import { YearSelect } from '../components/YearSelect'
 import { fetchOrderYears, yearOfIso } from '../lib/years'
+import { fetchOrderLots } from '../lib/orderLots'
 
 /** Suggestions mises en cache : recalculées seulement si la nature ou le texte de la commande change, ou si le référentiel est rechargé. */
 const suggestionCache = new Map<string, { ref: Referentiel; learned: Map<string, number>; value: OrderSuggestion }>()
@@ -80,19 +81,6 @@ const TAB_KEYS = [...MAIN_TABS, ...MORE_TABS].map((t) => t.key)
 
 /** Vue de la liste, conservée dans l'adresse : /commandes?onglet=SIGNEE&regroupement=LOT&tri=order_date&sens=desc */
 export type DashboardView = { onglet?: string; regroupement?: string; tri?: string; sens?: string }
-
-/** Lots enregistrés des fiches (table order_lots), par numéro de commande. */
-async function fetchOrderLots(numbers: string[]): Promise<Map<string, number[]>> {
-  const out = new Map<string, number[]>()
-  for (let i = 0; i < numbers.length; i += 300) {
-    const { data, error } = await supabase.from('order_lots').select('order_number,lot_code').in('order_number', numbers.slice(i, i + 300))
-    if (error) throw new Error(error.message)
-    for (const r of (data ?? []) as { order_number: string; lot_code: number }[]) {
-      out.set(r.order_number, [...(out.get(r.order_number) ?? []), r.lot_code])
-    }
-  }
-  return out
-}
 
 /** Périodes par rapport à aujourd'hui : commandes passées depuis N jours. */
 const PRESETS: { label: string; days: number | null }[] = [

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Badge, Button, Card, Notice, errMsg, fieldClass } from '../components/ui'
+import ExclusionOrdersDialog, { type ExclusionCategory } from '../components/ExclusionOrdersDialog'
 
 export type ExclusionKind = 'ENTREPRISE' | 'MOT_CLE'
 
@@ -175,6 +176,7 @@ function ApplyExclusionsCard({ label }: { label: (r: { kind: ExclusionKind; valu
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ rule: number | null; label: string; category: ExclusionCategory } | null>(null)
 
   const run = async (dryRun: boolean) => {
     setBusy(true); setErr(null); setMsg(null)
@@ -219,15 +221,16 @@ function ApplyExclusionsCard({ label }: { label: (r: { kind: ExclusionKind; valu
                   {preview.par_regle.map((r) => (
                     <tr key={r.id} className="border-t">
                       <td className="py-1">{label(r)}</td>
-                      <td className="py-1 font-semibold">{r.a_exclure}</td>
-                      <td className="py-1">{r.deja_exclues}</td>
-                      <td className="py-1">{r.avec_plan}</td>
+                      <td className="py-1">{count(r.a_exclure, () => setOpen({ rule: r.id, label: label(r), category: 'A_EXCLURE' }), true)}</td>
+                      <td className="py-1">{count(r.deja_exclues, () => setOpen({ rule: r.id, label: label(r), category: 'DEJA_EXCLUES' }))}</td>
+                      <td className="py-1">{count(r.avec_plan, () => setOpen({ rule: r.id, label: label(r), category: 'AVEC_PLAN' }))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          {preview.par_regle.length > 0 && <p><strong>{total}</strong> commande(s) à passer hors périmètre · <strong>{preview.a_reintegrer}</strong> à réintégrer.</p>}
+          {preview.par_regle.length > 0 && <p><strong>{total}</strong> commande(s) à passer hors périmètre · {count(preview.a_reintegrer, () => setOpen({ rule: null, label: 'toutes règles', category: 'A_REINTEGRER' }), true)} à réintégrer.</p>}
+          {preview.par_regle.length > 0 && <p className="text-xs text-muted-foreground">Cliquez sur un chiffre pour contrôler les commandes concernées, les filtrer, les trier et agir sur une sélection.</p>}
           {changes > 0 && !confirming && <Button variant="danger" onClick={() => setConfirming(true)} disabled={busy}>Appliquer</Button>}
           {confirming && (
             <div className="flex flex-wrap items-center gap-2">
@@ -238,6 +241,20 @@ function ApplyExclusionsCard({ label }: { label: (r: { kind: ExclusionKind; valu
           )}
         </div>
       )}
+      {open && (
+        <ExclusionOrdersDialog rule={open.rule} ruleLabel={open.label} category={open.category}
+          onClose={() => setOpen(null)} onChanged={() => void run(true)} />
+      )}
     </Card>
+  )
+}
+
+/** Chiffre cliquable de l'aperçu (texte simple à zéro). */
+function count(n: number, onClick: () => void, strong = false) {
+  if (!n) return <span className="text-muted-foreground">0</span>
+  return (
+    <button type="button" onClick={onClick} className={`rounded px-1 underline decoration-dotted underline-offset-2 hover:bg-muted ${strong ? 'font-semibold' : ''}`}>
+      {n}
+    </button>
   )
 }

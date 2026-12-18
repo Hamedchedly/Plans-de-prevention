@@ -57,14 +57,26 @@ export function ExclusionRulesSection({ kind }: { kind: ExclusionKind }) {
     return companies.filter((c) => (c.name ?? '').toLowerCase().includes(q) || c.isis_code.includes(q)).slice(0, 8)
   }, [companies, companyQuery])
 
+  /** Entreprise retenue : celle cliquée, sinon la seule qui correspond à la saisie, sinon un nom ou un code exact. */
+  const resolvedCompany = useMemo(() => {
+    if (kind !== 'ENTREPRISE') return null
+    if (value) return companies.find((c) => c.isis_code === value) ?? null
+    const q = companyQuery.trim().toLowerCase()
+    if (!q) return null
+    const exact = companies.find((c) => c.isis_code === q || (c.name ?? '').toLowerCase() === q)
+    if (exact) return exact
+    return companyMatches.length === 1 ? companyMatches[0] : null
+  }, [kind, value, companies, companyQuery, companyMatches])
+  const valueToSave = kind === 'ENTREPRISE' ? (resolvedCompany?.isis_code ?? '') : value.trim()
+
   const label = (r: { kind: ExclusionKind; value: string }) =>
     r.kind === 'ENTREPRISE' ? `${companyName.get(r.value) ?? 'Entreprise'} (${r.value})` : `« ${r.value} »`
 
   const add = async () => {
-    if (!value.trim()) return
+    if (!valueToSave) return
     setBusy(true); setErr(null); setMsg(null)
     try {
-      const { error } = await supabase.rpc('save_exclusion_rule', { p_kind: kind, p_value: value.trim(), p_motif: motif })
+      const { error } = await supabase.rpc('save_exclusion_rule', { p_kind: kind, p_value: valueToSave, p_motif: motif })
       if (error) throw error
       setMsg('Règle enregistrée. Lancez l’aperçu puis l’application pour mettre à jour les commandes.')
       setValue(''); setMotif(''); setCompanyQuery('')
@@ -91,23 +103,11 @@ export function ExclusionRulesSection({ kind }: { kind: ExclusionKind }) {
         <h2 className="font-semibold">{t.add}</h2>
         <div className="flex flex-wrap items-end gap-3">
           {kind === 'ENTREPRISE' ? (
-            <label className="relative flex min-w-64 flex-1 flex-col gap-1 text-xs text-muted-foreground">
-              {t.valueLabel}
-              <input className={fieldClass} value={companyQuery} placeholder="Nom ou code ISIS"
+            <div className="flex min-w-64 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+              <label htmlFor="excl-company">{t.valueLabel}</label>
+              <input id="excl-company" className={fieldClass} value={companyQuery} placeholder="Tapez un nom ou un code ISIS"
                 onChange={(e) => { setCompanyQuery(e.target.value); setValue('') }} />
-              {companyMatches.length > 0 && !value && (
-                <ul className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-xl border bg-background text-sm text-foreground shadow">
-                  {companyMatches.map((c) => (
-                    <li key={c.isis_code}>
-                      <button type="button" className="w-full px-3 py-2 text-left hover:bg-muted"
-                        onClick={() => { setValue(c.isis_code); setCompanyQuery(`${c.name ?? ''} (${c.isis_code})`) }}>
-                        {c.name ?? '—'} <span className="text-muted-foreground">({c.isis_code})</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </label>
+            </div>
           ) : (
             <label className="flex min-w-48 flex-col gap-1 text-xs text-muted-foreground">
               {t.valueLabel}
@@ -118,8 +118,27 @@ export function ExclusionRulesSection({ kind }: { kind: ExclusionKind }) {
             Motif (affiché dans l’historique)
             <input className={fieldClass} value={motif} placeholder={t.motifPlaceholder} onChange={(e) => setMotif(e.target.value)} />
           </label>
-          <Button onClick={() => void add()} disabled={busy || !value.trim()}>Ajouter</Button>
+          <Button onClick={() => void add()} disabled={busy || !valueToSave}>Ajouter</Button>
         </div>
+        {kind === 'ENTREPRISE' && companyQuery.trim() && (
+          resolvedCompany ? (
+            <p className="text-sm">Entreprise retenue : <strong>{resolvedCompany.name ?? '—'}</strong> <span className="text-muted-foreground">({resolvedCompany.isis_code})</span></p>
+          ) : companyMatches.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Aucune entreprise ne correspond.</p>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Plusieurs entreprises correspondent : cliquez sur la bonne.</p>
+              <div className="flex flex-wrap gap-2">
+                {companyMatches.map((c) => (
+                  <Button key={c.isis_code} variant="ghost" size="sm"
+                    onClick={() => { setValue(c.isis_code); setCompanyQuery(c.name ?? c.isis_code) }}>
+                    {c.name ?? '—'} ({c.isis_code})
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )
+        )}
         {kind === 'MOT_CLE' && (
           <p className="text-xs text-muted-foreground">La recherche ne tient pas compte des majuscules. « PMR » trouve aussi « EPMR » ou « Adapt PMR ».</p>
         )}
@@ -190,7 +209,7 @@ function ApplyExclusionsCard({ label }: { label: (r: { kind: ExclusionKind; valu
       {preview && (
         <div className="space-y-3 rounded-2xl bg-muted/50 p-3 text-sm">
           {preview.par_regle.length === 0
-            ? <p>Aucune règle active.</p>
+            ? <p>Aucune règle active : ajoutez d’abord une entreprise ou un mot-clé, puis relancez l’aperçu.</p>
             : (
               <table className="w-full text-left text-xs">
                 <thead className="text-muted-foreground">
@@ -208,7 +227,7 @@ function ApplyExclusionsCard({ label }: { label: (r: { kind: ExclusionKind; valu
                 </tbody>
               </table>
             )}
-          <p><strong>{total}</strong> commande(s) à passer hors périmètre · <strong>{preview.a_reintegrer}</strong> à réintégrer.</p>
+          {preview.par_regle.length > 0 && <p><strong>{total}</strong> commande(s) à passer hors périmètre · <strong>{preview.a_reintegrer}</strong> à réintégrer.</p>}
           {changes > 0 && !confirming && <Button variant="danger" onClick={() => setConfirming(true)} disabled={busy}>Appliquer</Button>}
           {confirming && (
             <div className="flex flex-wrap items-center gap-2">
